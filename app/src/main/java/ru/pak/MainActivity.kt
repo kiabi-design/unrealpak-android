@@ -44,14 +44,17 @@ class MainActivity : Activity() {
         val opSpin = spin(ops.map { it.title })
         val help = label("")
         label("2. Откуда взять")
-        srcBtn = button("Выбрать") { browse(root, ops[op].pickDir) { src = it; srcBtn.text = it.path } }
+        srcBtn = button("Выбрать") { browse(root, ops[op].pickDir) {
+                val f = if (it.extension.equals("ucas", true)) File(it.parentFile, "${it.nameWithoutExtension}.utoc") else it
+                src = f; srcBtn.text = f.path
+            } }
         label("3. Настройки (можно не менять)")
         val aes = field("Ключ AES, если файлы зашифрованы")
         label("Версия pak (для сборки)")
         val pakVer = spin(listOf("V11", "V10", "V9", "V8B", "V8A", "V7", "V5", "V4", "V3"))
         label("Версия движка (для ассетов в IoStore)")
         val ueVer = spin((7 downTo 0).map { "UE5_$it" } + listOf("UE4_27", "UE4_26", "UE4_25"))
-        val mount = field("Точка монтирования (../../../)")
+        val mount = field("Точка монтирования: оставьте пустым")
         val zlib = add(CheckBox(this).apply { text = "Сжимать .pak (Zlib)" })
         button("Подключить библиотеку Oodle (.so)") {
             browse(root, false) { task { it.copyTo(oodle, true); say("Oodle подключена: ${it.name}") } }
@@ -61,7 +64,9 @@ class MainActivity : Activity() {
             if (!Environment.isExternalStorageManager()) askAccess()
             else if (s == null) say("Сначала выберите, откуда взять файлы.")
             else {
-                val out = File(root, "UnrealPak/${s.nameWithoutExtension}_${System.currentTimeMillis() / 1000}").apply { mkdirs() }
+                val out = File(root, "UnrealPak/${s.nameWithoutExtension}_${System.currentTimeMillis() / 1000}")
+                // unpack-raw сам создаёт папку и падает, если она уже есть
+                if (op == 2) out.parentFile!!.mkdirs() else out.mkdirs()
                 val o = out.path
                 val utoc = "$o/${s.nameWithoutExtension}_P.utoc"
                 val key = aes.text.toString().trim().let { if (it.isEmpty()) emptyList() else listOf("--aes-key", it) }
