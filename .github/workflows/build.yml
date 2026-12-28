@@ -24,4 +24,4 @@ jobs:
           done
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
-        with: {name: UnrealPak-apk, path: app/build/outputs/apk/debug/*.apk}
+        with: {name: UnrealPak-apk, path: app/build/outputs/unreal/pak/*.apk}
