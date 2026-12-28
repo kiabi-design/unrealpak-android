@@ -104,6 +104,12 @@ class MainActivity : Activity() {
     private fun check(f: File): String = try {
         java.io.RandomAccessFile(f, "r").use { r ->
             val size = r.length()
+            // конец файла с оглавлением: для разбора ошибок
+            val dump = ByteArray(minOf(size, 12L * 1024 * 1024).toInt())
+            r.seek(size - dump.size); r.readFully(dump)
+            val dumpFile = File(root, "UnrealPak/${f.nameWithoutExtension}_index.bin")
+            dumpFile.parentFile!!.mkdirs(); dumpFile.writeBytes(dump)
+            say("Сохранено для разбора: ${dumpFile.path}")
             val t = ByteArray(minOf(size, 300L).toInt())
             r.seek(size - t.size); r.readFully(t)
             val b = java.nio.ByteBuffer.wrap(t).order(java.nio.ByteOrder.LITTLE_ENDIAN)
