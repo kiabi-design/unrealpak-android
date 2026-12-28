@@ -23,7 +23,7 @@ class MainActivity : Activity() {
         Op("Сведения о файле", "Выберите .pak или .utoc", false))
     private var op = 0
     private var src: File? = null
-    private var proc: Process? = null
+    private var proc: java.lang.Process? = null
     private val root = Environment.getExternalStorageDirectory()
     private val oodle get() = File(filesDir, "oodle.so")
     private lateinit var srcBtn: Button
