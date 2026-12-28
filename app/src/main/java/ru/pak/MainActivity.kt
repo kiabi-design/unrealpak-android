@@ -126,7 +126,7 @@ class MainActivity : Activity() {
                 val pb = ProcessBuilder(listOf("${applicationInfo.nativeLibraryDir}/$bin") + args).redirectErrorStream(true)
                 pb.environment()["HOME"] = filesDir.path
                 pb.environment()["TMPDIR"] = cacheDir.path
-                if (oodle.exists()) pb.environment()["OODLE_PATH"] = oodle.path
+                pb.environment()["OODLE_PATH"] = if (oodle.exists()) oodle.path else "${applicationInfo.nativeLibraryDir}/liboodle.so"
                 val p = pb.start().also { proc = it }
                 var n = 0
                 p.inputStream.bufferedReader().forEachLine { if (n++ < 500) say(it) }
