@@ -83,6 +83,7 @@ class MainActivity : Activity() {
                     else -> listOf("info", s.path)
                 }
                 run(if (isPak) "librepak.so" else "libretoc.so", key + args, o)
+                if (op == 6 && isPak) say(check(s))
             }
         }
         button("Остановить") { proc?.destroy() }
@@ -98,6 +99,25 @@ class MainActivity : Activity() {
         setContentView(ScrollView(this).apply { fitsSystemWindows = true; addView(box) })
         if (!Environment.isExternalStorageManager()) askAccess()
     }
+
+    // разбор конца .pak: магическое число, версия, положение оглавления
+    private fun check(f: File): String = try {
+        java.io.RandomAccessFile(f, "r").use { r ->
+            val size = r.length()
+            val t = ByteArray(minOf(size, 300L).toInt())
+            r.seek(size - t.size); r.readFully(t)
+            val b = java.nio.ByteBuffer.wrap(t).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            val m = (t.size - 24 downTo 1).firstOrNull { b.getInt(it) == 0x5A6F12E1 }
+            if (m == null) "Проверка: размер $size байт. Конец .pak не найден: файл обрезан или формат изменён игрой."
+            else {
+                val off = b.getLong(m + 8)
+                val len = b.getLong(m + 16)
+                val fits = off >= 0 && len >= 0 && off <= size && len <= size - off
+                "Проверка: размер $size, версия ${b.getInt(m + 4)}, оглавление с $off длиной $len, " +
+                    "шифрование: ${if (t[m - 1].toInt() != 0) "да" else "нет"}, в пределах файла: ${if (fits) "да" else "НЕТ"}"
+            }
+        }
+    } catch (e: Exception) { "Проверка не удалась: ${e.message}" }
 
     private fun askAccess() = startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
 
