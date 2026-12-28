@@ -1,0 +1,30 @@
+name: IPA
+on: [push, workflow_dispatch]
+permissions: {contents: write}
+jobs:
+  ipa:
+    runs-on: macos-15
+    env: {IPHONEOS_DEPLOYMENT_TARGET: "16.0"}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Движки
+        run: |
+          for r in repak:355b5f62f51959c7cc6dd5a51708646ef483065d retoc:885a8dae740cb1ce1e41ff2e74f67f9f0c118237; do
+            git clone https://github.com/trumank/${r%:*} && git -C ${r%:*} checkout ${r#*:}
+          done
+          git clone https://github.com/powzix/ooz && git -C ooz checkout 05038060aa68f9187ae9923b2388ca8db40e58d1
+          python3 patch.py && python3 ios/ios.py && python3 oodle.py
+          curl -fsSL -o ooz/sse2neon.h https://raw.githubusercontent.com/DLTcollab/sse2neon/v1.8.0/sse2neon.h
+          A=$PWD/Payload/UnrealPak.app; mkdir -p $A/Frameworks
+          xcrun -sdk iphoneos clang++ -arch arm64 -miphoneos-version-min=16.0 -O2 -w -fsigned-char -fno-strict-aliasing -dynamiclib ooz/kraken.cpp ooz/bitknit.cpp ooz/lzna.cpp -o $A/Frameworks/liboodle.dylib
+          for p in repak retoc; do
+            (cd $p && rustup target add aarch64-apple-ios && cargo rustc --release --target aarch64-apple-ios -p ${p}_cli --lib --crate-type cdylib)
+            cp $p/target/aarch64-apple-ios/release/lib${p}_lib.dylib $A/Frameworks/
+          done
+          xcrun -sdk iphoneos swiftc -target arm64-apple-ios16.0 -parse-as-library -O ios/App.swift -o $A/UnrealPak
+          cp ios/Info.plist $A/
+          zip -qr UnrealPak.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: {name: UnrealPak-ipa, path: UnrealPak.ipa, if-no-files-found: error}
+      - env: {GH_TOKEN: "${{ github.token }}"}
+        run: gh release create "ios-${{ github.run_number }}-${{ github.run_attempt }}" UnrealPak.ipa --title "UnrealPak iOS ${{ github.run_number }}" --notes "Неподписанный IPA"
