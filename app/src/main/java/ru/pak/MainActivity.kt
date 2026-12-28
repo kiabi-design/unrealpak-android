@@ -87,6 +87,9 @@ class MainActivity : Activity() {
             }
         }
         button("Остановить") { proc?.destroy() }
+        button("📂 Мои файлы: просмотр и правка") {
+            if (Environment.isExternalStorageManager()) startActivity(Intent(this, Viewer::class.java)) else askAccess()
+        }
         label("Ход работы")
         log = add(TextView(this).apply { setTextIsSelectable(true); typeface = android.graphics.Typeface.MONOSPACE; textSize = 12f })
         opSpin.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
